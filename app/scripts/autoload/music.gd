@@ -122,10 +122,15 @@ func _process(_delta: float) -> void:
 		s.format = AudioStreamWAV.FORMAT_16_BITS
 		s.mix_rate = RATE
 		s.stereo = false
+		var quadros := bytes.size() / 2
+		# No Android, um loop que termina exatamente no último quadro faz o
+		# mixador ler além do fim e o app cai (SIGSEGV na thread AudioTrack).
+		# O loop termina antes do fim, e uma folga repete o começo.
+		bytes.append_array(bytes.slice(0, mini(64, quadros) * 2))
 		s.data = bytes
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
-		s.loop_end = bytes.size() / 2
+		s.loop_end = quadros
 		cache[id] = s
 		if wanted == id:
 			_switch(id)
